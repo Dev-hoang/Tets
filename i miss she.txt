@@ -16182,14 +16182,14 @@ end
 RefreshHopServerInfo()
 
 function Hub:BuildUI()
-    local ok, library = self:LoadExternal("https://raw.githubusercontent.com/Dev-BaconHub/hack/refs/heads/main/BananaHubLibrary.lua")
+    local ok, library = self:LoadExternal("https://raw.githubusercontent.com/Dev-hoang/Tets/refs/heads/main/BananaHubLibrary_Green.lua")
     if not ok or type(library) ~= "table" or type(library.CreateWindow) ~= "function" then
         self:Log("ui", library or "Library unavailable.")
         return false
     end
     self.Library = library
     local created, window = pcall(library.CreateWindow, library, {
-        Title = "Bacon Hub", Desc = "https://discord.gg/vE4rd6cwe2", Image = "rbxassetid://93449356170127",
+        Title = "T-REX Hub", Desc = "| Blox Fruit", Image = "rbxassetid://",
     })
     if not created or type(window) ~= "table" then self:Log("ui", window or "Window unavailable."); return false end
     self.Window, self.BuildingUI, self.Toggles = window, true, {}
