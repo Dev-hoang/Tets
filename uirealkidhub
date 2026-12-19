@@ -11,6 +11,18 @@ local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local Library = {}
 
+-- Compatibility with the existing SV.lua wrapper, which inspects the last
+-- created control through getgenv().AllControls.
+local sharedEnv = (type(getgenv) == "function" and getgenv()) or _G
+sharedEnv.AllControls = sharedEnv.AllControls or {}
+
+local function registerControl(element)
+    local entry = {Element = element}
+    table.insert(sharedEnv.AllControls, entry)
+    return entry
+end
+
+
 local THEME = {
     Background = Color3.fromRGB(15, 17, 22),
     Panel = Color3.fromRGB(21, 24, 31),
@@ -22,6 +34,8 @@ local THEME = {
     AccentDark = Color3.fromRGB(23, 104, 198),
     Off = Color3.fromRGB(65, 72, 85),
 }
+
+
 
 local function create(className, props, parent)
     local object = Instance.new(className)
@@ -62,6 +76,18 @@ local function label(parent, text, size, color, font)
         Size = UDim2.new(1, 0, 0, 22),
     }, parent)
 end
+
+local function addDescription(holder, description)
+    if type(description) == "string" and description ~= "" then
+        local desc = label(holder, description, 10, THEME.Muted)
+        desc.Name = "ToggleDesc"
+        desc.TextYAlignment = Enum.TextYAlignment.Top
+        desc.Size = UDim2.new(1, 0, 0, 30)
+        desc.AutomaticSize = Enum.AutomaticSize.Y
+        return desc
+    end
+end
+
 
 local function button(parent, text, height)
     local b = create("TextButton", {
@@ -127,26 +153,33 @@ local function makeGroupbox(tab, title)
     local content = create("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y}, box)
     create("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, content)
     group.Frame, group.Content = box, content
+    function group:Destroy() if self.Frame and self.Frame.Parent then self.Frame:Destroy() end end
 
     function group:AddLabel(text)
         local holder = makeControlFrame(self)
         holder.Size = UDim2.new(1, 0, 0, 32)
         local txt = label(holder, text, 12, THEME.Muted)
         txt.Size = UDim2.new(1, 0, 0, 30)
-        local api = {}
+        registerControl(holder)
+        local api = {Instance = holder}
         function api:SetText(value) txt.Text = tostring(value or "") end
+        function api:SetDesc(value) self:SetText(value) end
         function api:Set(value) self:SetText(value) end
+        function api:Destroy() if holder.Parent then holder:Destroy() end end
         return api
     end
 
     function group:AddButton(a, b)
         local data = getArgs(a, b)
         local name = data.Title or data.Name or "Button"
-        local bttn = button(makeControlFrame(self), name, 34)
+        local holder = makeControlFrame(self)
+        local bttn = button(holder, name, 34)
+        addDescription(holder, data.Desc or data.Description)
+        registerControl(holder)
         bttn.Activated:Connect(function()
             if type(data.Callback) == "function" then task.spawn(function() pcall(data.Callback) end) end
         end)
-        return {Instance = bttn}
+        return {Instance = holder, Button = bttn, Destroy = function() if holder.Parent then holder:Destroy() end end}
     end
 
     function group:AddToggle(a, b, c)
@@ -167,8 +200,10 @@ local function makeGroupbox(tab, title)
             if not silent and type(data.Callback) == "function" then task.spawn(function() pcall(data.Callback, value) end) end
         end
         track.Activated:Connect(function() set(not value) end)
-        if data.Desc then local d = label(holder, data.Desc, 10, THEME.Muted); d.Size = UDim2.new(1,0,0,18) end
+        addDescription(holder, data.Desc or data.Description)
+        registerControl(holder)
         local api = {Instance = holder}
+        function api:Destroy() if holder.Parent then holder:Destroy() end end
         function api:SetStage(v) set(v) end
         function api:Set(v) set(v) end
         function api:SetValue(v) set(v) end
@@ -201,7 +236,10 @@ local function makeGroupbox(tab, title)
         bar.InputBegan:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then dragging=true; update(input) end end)
         UserInputService.InputChanged:Connect(function(input) if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then update(input) end end)
         UserInputService.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then dragging=false end end)
+        addDescription(holder, data.Desc or data.Description)
+        registerControl(holder)
         local api = {Instance=holder}
+        function api:Destroy() if holder.Parent then holder:Destroy() end end
         function api:SetValue(v) set(v) end
         function api:Set(v) set(v) end
         return api
@@ -217,7 +255,10 @@ local function makeGroupbox(tab, title)
         local head = button(holder, title .. "   ▾", 32)
         local optionsFrame = create("Frame", {Visible=false, BackgroundTransparency=1, Size=UDim2.new(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y}, holder)
         create("UIListLayout", {Padding=UDim.new(0,4)}, optionsFrame)
+        addDescription(holder, data.Desc or data.Description)
+        registerControl(holder)
         local api = {Instance=holder}
+        function api:Destroy() if holder.Parent then holder:Destroy() end end
         local function selectedText()
             if multi then
                 if type(selected)=="table" then return table.concat(selected, ", ") end
@@ -262,7 +303,10 @@ local function makeGroupbox(tab, title)
         local input = create("TextBox", {BackgroundColor3=THEME.Background, BorderSizePixel=0, ClearTextOnFocus=false, PlaceholderText=data.Placeholder or "Enter text...", Text="", TextColor3=THEME.Text, PlaceholderColor3=THEME.Muted, TextSize=12, Font=Enum.Font.Gotham, Size=UDim2.new(1,0,0,32)}, holder)
         corner(input,6); padding(input,8,8,0,0)
         input.FocusLost:Connect(function() if type(data.Callback)=="function" then task.spawn(function() pcall(data.Callback,input.Text) end) end end)
-        local api={Instance=input}
+        addDescription(holder, data.Desc or data.Description)
+        registerControl(holder)
+        local api={Instance=holder, Input=input}
+        function api:Destroy() if holder.Parent then holder:Destroy() end end
         function api:SetValue(v) input.Text=tostring(v or "") end
         function api:Set(v) self:SetValue(v) end
         return api
@@ -277,10 +321,16 @@ function Library:CreateWindow(config)
     local main = create("Frame", {Name="Main", AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.fromScale(0.5,0.5), Size=UDim2.fromOffset(760,500), BackgroundColor3=THEME.Background, BorderSizePixel=0, ClipsDescendants=true}, gui)
     corner(main,12); stroke(main,THEME.Stroke,0)
     local scale = create("UIScale", {Scale=1}, main)
+    local minimized = false
     local function resize()
         local camera = workspace.CurrentCamera
         if not camera then return end
         local viewport = camera.ViewportSize
+        if minimized then
+            main.Size = UDim2.fromOffset(math.min(260, math.max(180, viewport.X-24)), 62)
+            scale.Scale = 1
+            return
+        end
         local width = math.min(760, math.max(320, viewport.X-24))
         local height = math.min(500, math.max(300, viewport.Y-48))
         main.Size = UDim2.fromOffset(width,height)
@@ -321,11 +371,9 @@ function Library:CreateWindow(config)
         end
     end)
     UserInputService.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then dragging=false end end)
-    local minimized=false
     minimize.Activated:Connect(function()
         minimized=not minimized
         body.Visible=not minimized
-        main.Size=minimized and UDim2.fromOffset(260,62) or UDim2.fromOffset(760,500)
         resize()
     end)
 
@@ -340,6 +388,16 @@ function Library:CreateWindow(config)
         local tab={Name=name,Frame=page,Content=page,Button=navButton,Marker=marker}
         function tab:AddLeftGroupbox(title) return makeGroupbox(self,title) end
         function tab:AddRightGroupbox(title) return makeGroupbox(self,title) end
+        function tab:Destroy()
+            if self.Frame and self.Frame.Parent then self.Frame:Destroy() end
+            if self.Button and self.Button.Parent then self.Button:Destroy() end
+            for i, item in ipairs(window.Tabs) do if item == self then table.remove(window.Tabs, i); break end end
+            if window.CurrentTab == self then
+                window.CurrentTab = nil
+                local nextTab = window.Tabs[1]
+                if nextTab then nextTab.Button:Activate() end
+            end
+        end
         local function selectTab()
             for _,other in ipairs(window.Tabs) do
                 other.Frame.Visible=false; other.Marker.Visible=false; other.Button.BackgroundColor3=THEME.Panel; other.Button.TextColor3=THEME.Muted
