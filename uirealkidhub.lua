@@ -24,15 +24,16 @@ end
 
 
 local THEME = {
-    Background = Color3.fromRGB(15, 17, 22),
-    Panel = Color3.fromRGB(21, 24, 31),
-    Panel2 = Color3.fromRGB(27, 31, 40),
-    Stroke = Color3.fromRGB(48, 55, 68),
-    Text = Color3.fromRGB(240, 243, 249),
-    Muted = Color3.fromRGB(145, 153, 169),
-    Accent = Color3.fromRGB(40, 145, 255),
-    AccentDark = Color3.fromRGB(23, 104, 198),
-    Off = Color3.fromRGB(65, 72, 85),
+    -- Maru Hub Premium-inspired glass theme
+    Background = Color3.fromRGB(25, 29, 38),
+    Panel = Color3.fromRGB(37, 42, 53),
+    Panel2 = Color3.fromRGB(55, 61, 73),
+    Stroke = Color3.fromRGB(165, 177, 197),
+    Text = Color3.fromRGB(239, 243, 250),
+    Muted = Color3.fromRGB(190, 198, 211),
+    Accent = Color3.fromRGB(91, 190, 225),
+    AccentDark = Color3.fromRGB(48, 145, 190),
+    Off = Color3.fromRGB(91, 99, 113),
 }
 
 
@@ -154,17 +155,19 @@ end
 local function makeGroupbox(tab, title)
     local group = {Tab = tab, Title = tostring(title or "General")}
     local box = create("Frame", {
-        BackgroundColor3 = THEME.Panel,
+        BackgroundColor3 = THEME.Panel2,
+        BackgroundTransparency = 0.20,
         BorderSizePixel = 0,
         Size = UDim2.new(1, 0, 0, 40),
         AutomaticSize = Enum.AutomaticSize.Y,
     }, tab.Content)
-    corner(box, 9)
-    stroke(box, THEME.Stroke, 0.2)
+    corner(box, 12)
+    stroke(box, THEME.Stroke, 0.68)
     padding(box, 12, 12, 10, 12)
     create("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, box)
     local heading = label(box, group.Title, 12, THEME.Accent, Enum.Font.GothamBold)
-    heading.Size = UDim2.new(1, 0, 0, 20)
+    heading.TextSize = 16
+    heading.Size = UDim2.new(1, 0, 0, 28)
     local content = create("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y}, box)
     create("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, content)
     group.Frame, group.Content = box, content
@@ -349,10 +352,11 @@ end
 function Library:CreateWindow(config)
     config = config or {}
     local gui = create("ScreenGui", {Name="RealKidHubUI", ResetOnSpawn=false, IgnoreGuiInset=true, ZIndexBehavior=Enum.ZIndexBehavior.Sibling}, (gethui and gethui()) or CoreGui)
-    local main = create("Frame", {Name="Main", AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.fromScale(0.5,0.5), Size=UDim2.fromOffset(760,500), BackgroundColor3=THEME.Background, BorderSizePixel=0, ClipsDescendants=true}, gui)
+    local main = create("Frame", {Name="Main", AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.fromScale(0.5,0.5), Size=UDim2.fromOffset(880,620), BackgroundColor3=THEME.Background, BackgroundTransparency=0.28, BorderSizePixel=0, ClipsDescendants=true}, gui)
     corner(main,12); stroke(main,THEME.Stroke,0)
     local scale = create("UIScale", {Scale=1}, main)
     local minimized = false
+    local sidebar, logo, brand, sideTitle, nav, content
     local function resize()
         local camera = workspace.CurrentCamera
         if not camera then return end
@@ -362,33 +366,53 @@ function Library:CreateWindow(config)
             scale.Scale = 1
             return
         end
-        local width = math.min(760, math.max(320, viewport.X-24))
-        local height = math.min(500, math.max(300, viewport.Y-48))
-        main.Size = UDim2.fromOffset(width,height)
-        scale.Scale = math.min(1, viewport.X/780, viewport.Y/540)
+        local width = math.max(300, viewport.X-24)
+        local height = math.max(280, viewport.Y-36)
+        main.Size = UDim2.fromOffset(math.min(880, width), math.min(620, height))
+        -- The window is already sized to the viewport; scaling it again made
+        -- the interface extremely small on narrow phones.
+        scale.Scale = 1
+        local sideWidth = math.clamp(math.floor(viewport.X * 0.34), 112, 300)
+        sidebar.Size = UDim2.new(0, sideWidth, 1, 0)
+        content.Position = UDim2.new(0, sideWidth, 0, 0)
+        content.Size = UDim2.new(1, -sideWidth, 1, 0)
+        local logoSize = math.clamp(math.floor(sideWidth * 0.50), 64, 152)
+        logo.Size = UDim2.fromOffset(logoSize, logoSize)
+        logo.Position = UDim2.new(0.5, -logoSize/2, 0, 16)
+        brand.Position = UDim2.fromOffset(6, 22 + logoSize)
+        brand.Size = UDim2.new(1, -12, 0, 26)
+        sideTitle.Position = UDim2.fromOffset(12, 54 + logoSize)
+        sideTitle.Size = UDim2.new(1, -20, 0, 18)
+        nav.Position = UDim2.fromOffset(7, 78 + logoSize)
+        nav.Size = UDim2.new(1, -14, 1, -(88 + logoSize))
     end
-    resize()
-    if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize) end
-
-    local top = create("Frame", {BackgroundColor3=THEME.Panel, BorderSizePixel=0, Size=UDim2.new(1,0,0,62)}, main)
-    local logo = create("ImageLabel", {BackgroundTransparency=1, Image="rbxassetid://96220014754961", ScaleType=Enum.ScaleType.Fit, Position=UDim2.fromOffset(14,8), Size=UDim2.fromOffset(46,46)}, top)
-    local title = label(top, config.Title or "RealKid Hub", 17, THEME.Text, Enum.Font.GothamBold)
-    title.Position=UDim2.fromOffset(70,8); title.Size=UDim2.new(1,-160,0,25)
-    local subtitle = label(top, config.Desc or "Blox Fruits", 10, THEME.Muted)
-    subtitle.Position=UDim2.fromOffset(71,32); subtitle.Size=UDim2.new(1,-160,0,18)
-    local close = button(top,"×",30); close.Size=UDim2.fromOffset(32,30); close.Position=UDim2.new(1,-43,0,16); close.BackgroundColor3=THEME.Panel2
+    local top = create("Frame", {BackgroundColor3=THEME.Panel, BackgroundTransparency=0.28, BorderSizePixel=0, Size=UDim2.new(1,0,0,54)}, main)
+    local title = label(top, (config.Title or "Realkid Hub ") .. "  [ Blox Fruits ]", 17, THEME.Text, Enum.Font.Gotham)
+    title.Position=UDim2.fromOffset(22,8); title.Size=UDim2.new(1,-150,0,36)
+    local close = button(top,"×",30); close.Size=UDim2.fromOffset(34,30); close.Position=UDim2.new(1,-43,0,12); close.BackgroundColor3=THEME.Panel2
     close.Activated:Connect(function() gui:Destroy() end)
-    local minimize = button(top,"—",30); minimize.Size=UDim2.fromOffset(32,30); minimize.Position=UDim2.new(1,-82,0,16)
-    local body = create("Frame", {BackgroundTransparency=1, Position=UDim2.fromOffset(0,62), Size=UDim2.new(1,0,1,-62)}, main)
-    local sidebar = create("Frame", {BackgroundColor3=THEME.Panel, BorderSizePixel=0, Size=UDim2.new(0,174,1,0)}, body)
-    local sideTitle = label(sidebar,"NAVIGATION",9,THEME.Muted,Enum.Font.GothamBold); sideTitle.Position=UDim2.fromOffset(15,12); sideTitle.Size=UDim2.new(1,-25,0,20)
-    local nav = create("ScrollingFrame", {BackgroundTransparency=1, BorderSizePixel=0, Position=UDim2.fromOffset(8,40), Size=UDim2.new(1,-16,1,-48), ScrollBarThickness=2, ScrollBarImageColor3=THEME.Accent, CanvasSize=UDim2.new()}, sidebar)
-    local navLayout=create("UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},nav)
+    local maximize = button(top,"□",30); maximize.Size=UDim2.fromOffset(34,30); maximize.Position=UDim2.new(1,-82,0,12)
+    local normalSize = UDim2.fromOffset(880,620)
+    maximize.Activated:Connect(function()
+        local camera=workspace.CurrentCamera
+        if camera and main.Size==normalSize then main.Size=UDim2.new(1,-20,1,-30) else resize() end
+    end)
+    local minimize = button(top,"—",30); minimize.Size=UDim2.fromOffset(34,30); minimize.Position=UDim2.new(1,-121,0,12)
+    local body = create("Frame", {BackgroundTransparency=1, Position=UDim2.fromOffset(0,54), Size=UDim2.new(1,0,1,-54)}, main)
+    sidebar = create("Frame", {BackgroundColor3=THEME.Panel, BackgroundTransparency=0.24, BorderSizePixel=0, Size=UDim2.new(0,300,1,0)}, body)
+    logo = create("ImageLabel", {BackgroundTransparency=1, Image=config.Image or "rbxassetid://96220014754961", ScaleType=Enum.ScaleType.Fit, Position=UDim2.new(0.5,-76,0,18), Size=UDim2.fromOffset(152,152)}, sidebar)
+    brand = label(sidebar, config.Title or "Realkid Hub ", 16, THEME.Text, Enum.Font.GothamSemibold)
+    brand.TextXAlignment=Enum.TextXAlignment.Center; brand.Position=UDim2.fromOffset(10,172); brand.Size=UDim2.new(1,-20,0,26)
+    sideTitle = label(sidebar,"NAVIGATION",9,THEME.Muted,Enum.Font.GothamBold); sideTitle.Position=UDim2.fromOffset(18,210); sideTitle.Size=UDim2.new(1,-30,0,18)
+    nav = create("ScrollingFrame", {BackgroundTransparency=1, BorderSizePixel=0, Position=UDim2.fromOffset(10,234), Size=UDim2.new(1,-20,1,-244), ScrollBarThickness=2, ScrollBarImageColor3=THEME.Accent, CanvasSize=UDim2.new()}, sidebar)
+    local navLayout=create("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},nav)
     navLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() nav.CanvasSize=UDim2.fromOffset(0,navLayout.AbsoluteContentSize.Y+8) end)
-    local content = create("ScrollingFrame", {Name="PageContent", BackgroundTransparency=1, BorderSizePixel=0, Position=UDim2.new(0,174,0,0), Size=UDim2.new(1,-174,1,0), ScrollBarThickness=3, ScrollBarImageColor3=THEME.Accent, CanvasSize=UDim2.new()}, body)
+    content = create("ScrollingFrame", {Name="PageContent", BackgroundTransparency=1, BorderSizePixel=0, Position=UDim2.new(0,300,0,0), Size=UDim2.new(1,-300,1,0), ScrollBarThickness=3, ScrollBarImageColor3=THEME.Accent, CanvasSize=UDim2.new()}, body)
     padding(content,14,14,14,16)
     local pagesLayout=create("UIListLayout",{Padding=UDim.new(0,12),SortOrder=Enum.SortOrder.LayoutOrder},content)
     pagesLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() content.CanvasSize=UDim2.fromOffset(0,pagesLayout.AbsoluteContentSize.Y+30) end)
+    resize()
+    if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize) end
 
     local window={Gui=gui,Main=main,Tabs={},CurrentTab=nil}
     local dragging, dragStart, startPos
@@ -409,12 +433,28 @@ function Library:CreateWindow(config)
     end)
 
     function window:AddTab(tabName)
-        local name=type(tabName)=="table" and (tabName.Title or tabName.Name) or tabName
+        local tabConfig=type(tabName)=="table" and tabName or {Title=tabName}
+        local name=tabConfig.Title or tabConfig.Name
         name=tostring(name or ("Tab "..(#self.Tabs+1)))
         local page=create("Frame",{Name=name,BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,Visible=false},content)
+        local pageTitle=label(page,name,25,THEME.Text,Enum.Font.GothamBold)
+        pageTitle.LayoutOrder=-1
+        pageTitle.TextSize=25; pageTitle.Size=UDim2.new(1,0,0,38)
         create("UIListLayout",{Padding=UDim.new(0,12),SortOrder=Enum.SortOrder.LayoutOrder},page)
-        local navButton=create("TextButton",{Name="Nav_"..name,AutoButtonColor=false,BackgroundColor3=THEME.Panel,BorderSizePixel=0,Size=UDim2.new(1,0,0,36),Text="  "..name,TextColor3=THEME.Muted,TextSize=11,Font=Enum.Font.GothamSemibold,TextXAlignment=Enum.TextXAlignment.Left},nav)
+        local iconMap = {info="ⓘ",server="◉",home="⌂",swords="⚔",scroll="▤",pencil="✎",skull="☠",anchor="⚓",bookopen="▣",cherry="◆",locate="⌖",signal="▥",cloudmoon="☾",puzzle="✧",bone="◇",settings="⚙",bell="♢"}
+        local rawIcon = tostring(tabConfig.Icon or "")
+        local iconText = iconMap[string.lower(rawIcon)] or (string.find(rawIcon,"rbxassetid://",1,true) and "◆") or "◆"
+        local navButton=create("TextButton",{Name="Nav_"..name,AutoButtonColor=false,BackgroundColor3=THEME.Panel,BackgroundTransparency=0.18,BorderSizePixel=0,Size=UDim2.new(1,0,0,42),Text="",TextColor3=THEME.Muted,TextSize=13,Font=Enum.Font.Gotham,TextXAlignment=Enum.TextXAlignment.Left},nav)
         corner(navButton,7)
+        local assetId = string.match(rawIcon, "^rbxassetid://%d+$")
+        if assetId then
+            create("ImageLabel",{BackgroundTransparency=1,Image=rawIcon,ScaleType=Enum.ScaleType.Fit,Position=UDim2.fromOffset(13,10),Size=UDim2.fromOffset(22,22)},navButton)
+        else
+            local iconLabel=label(navButton,iconText,17,THEME.Muted,Enum.Font.GothamSemibold)
+            iconLabel.Position=UDim2.fromOffset(12,4); iconLabel.Size=UDim2.fromOffset(24,34); iconLabel.TextXAlignment=Enum.TextXAlignment.Center
+        end
+        local navText=label(navButton,name,13,THEME.Muted,Enum.Font.Gotham)
+        navText.Position=UDim2.fromOffset(46,4); navText.Size=UDim2.new(1,-54,1,-8)
         local marker=create("Frame",{BackgroundColor3=THEME.Accent,BorderSizePixel=0,Size=UDim2.new(0,3,1,-10),Position=UDim2.fromOffset(0,5),Visible=false},navButton); corner(marker,3)
         local tab={Name=name,Frame=page,Content=page,Button=navButton,Marker=marker}
         function tab:AddLeftGroupbox(title) return makeGroupbox(self,title) end
@@ -431,9 +471,11 @@ function Library:CreateWindow(config)
         end
         local function selectTab()
             for _,other in ipairs(window.Tabs) do
-                other.Frame.Visible=false; other.Marker.Visible=false; other.Button.BackgroundColor3=THEME.Panel; other.Button.TextColor3=THEME.Muted
+                other.Frame.Visible=false; other.Marker.Visible=false; other.Button.BackgroundColor3=THEME.Panel
+                for _, child in ipairs(other.Button:GetChildren()) do if child:IsA("TextLabel") then child.TextColor3=THEME.Muted end end
             end
-            page.Visible=true; marker.Visible=true; navButton.BackgroundColor3=THEME.Panel2; navButton.TextColor3=THEME.Text
+            page.Visible=true; marker.Visible=true; navButton.BackgroundColor3=THEME.Panel2
+            for _, child in ipairs(navButton:GetChildren()) do if child:IsA("TextLabel") then child.TextColor3=THEME.Text end end
             window.CurrentTab=tab
         end
         navButton.Activated:Connect(selectTab)
