@@ -6543,6 +6543,12 @@ else
 					v36:SetText(self.CurrentTitle .. "\n" .. v163(self.CurrentContent))
 				end
 
+				function class:Destroy()
+					if v36 and v36.Destroy then
+						v36:Destroy()
+					end
+				end
+
 				local v37 = #v32 + 1
 
 				v32[v37] = function()
