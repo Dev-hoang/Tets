@@ -5971,7 +5971,7 @@ else
 		SP = "Default"
 	end
 
-	local v26 = loadstring(game:HttpGet("https://raw.githubusercontent.com/Dev-hoang/Tets/refs/heads/main/uirealkidhub"))()
+	local v26 = loadstring(game:HttpGet("https://raw.githubusercontent.com/Dev-hoang/Tets/refs/heads/main/uirealkidhub.lua"))()
 	getgenv().Flags = getgenv().Flags or {}
 	getgenv().FarmToggleStates = {}
 	local HttpService = game:GetService("HttpService")
