@@ -6448,7 +6448,7 @@ else
 		end
 
 		function window:MakeTab(p)
-			local v33 = window:AddTab(type(p) == "table" and p.Title or p)
+			local v33 = window:AddTab(p)
 			local v34
 			local v35 = {}
 
