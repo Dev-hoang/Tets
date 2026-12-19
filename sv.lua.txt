@@ -882,6 +882,10 @@ else
 					local _gsub = ("8392239129fa6da77b2c3721e72dcacd8929dfccc067e973e3f89740e52e3b58").gsub
 				end
 			end
+
+			-- Fail closed: the token-decoding branch above has no completed return path.
+			-- Do not let nil/invalid values reach the server-hop caller.
+			return ""
 		end
 
 		local function fn4(jobId)
@@ -5967,7 +5971,7 @@ else
 		SP = "Default"
 	end
 
-	local v26 = loadstring(game:HttpGet("https://raw.githubusercontent.com/traurobloxdeptrai/oii/refs/heads/main/bnn"))()
+	local v26 = loadstring(game:HttpGet("https://raw.githubusercontent.com/Dev-hoang/Tets/refs/heads/main/uirealkidhub"))()
 	getgenv().Flags = getgenv().Flags or {}
 	getgenv().FarmToggleStates = {}
 	local HttpService = game:GetService("HttpService")
